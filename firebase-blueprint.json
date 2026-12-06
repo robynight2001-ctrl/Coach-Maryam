@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "SiteConfig": {
+      "title": "Site Configuration",
+      "description": "Full dynamic configuration and content for Coach Maryam website",
+      "type": "object",
+      "properties": {
+        "hero": {
+          "type": "object",
+          "description": "Hero section content, headlines, background media and CTA"
+        },
+        "about": {
+          "type": "object",
+          "description": "About Coach Maryam section, bio, credentials, badges, stats"
+        },
+        "subscription": {
+          "type": "object",
+          "description": "Reels and video workouts section, videos, titles"
+        },
+        "calculator": {
+          "type": "object",
+          "description": "Calorie and macro calculator section copy"
+        },
+        "plans": {
+          "type": "object",
+          "description": "Membership packages, durations, discounts, and pricing"
+        },
+        "paymentInfo": {
+          "type": "object",
+          "description": "Payment and transfer methods, bank details, InstaPay, Vodafone Cash, currency conversion"
+        },
+        "transformations": {
+          "type": "object",
+          "description": "Client before-and-after transformation stories"
+        },
+        "choices": {
+          "type": "object",
+          "description": "Healthier choices pillars and benefits"
+        },
+        "contact": {
+          "type": "object",
+          "description": "Contact info, social media links, and intake form settings"
+        },
+        "footer": {
+          "type": "object",
+          "description": "Footer links, copyright, and legal content"
+        },
+        "_lastUpdated": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "ISO timestamp of last update"
+        },
+        "_timestamp": {
+          "type": "number",
+          "description": "Epoch millisecond timestamp of last update"
+        }
+      },
+      "required": ["hero", "about", "plans", "transformations", "contact", "footer"]
+    },
+    "CustomerRegistration": {
+      "title": "Customer Registration",
+      "description": "Registered customer leads and subscription intake",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique registration ID"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Customer full name"
+        },
+        "countryCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 10,
+          "description": "Country ISO code"
+        },
+        "countryDialCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 10,
+          "description": "Country dial code"
+        },
+        "countryName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Selected country name"
+        },
+        "rawPhoneNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Raw phone number entered by customer"
+        },
+        "fullInternationalPhone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Full E.164 phone with dial code"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional customer email address"
+        },
+        "selectedPlanId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Selected plan identifier"
+        },
+        "selectedPlanName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Plan title"
+        },
+        "selectedPlanDuration": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Selected commitment duration label"
+        },
+        "selectedPlanPrice": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Selected plan price display"
+        },
+        "fitnessGoal": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Customer primary fitness goal"
+        },
+        "trainingExperience": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Customer training experience level"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional customer notes"
+        },
+        "status": {
+          "type": "string",
+          "description": "Order processing status",
+          "enum": ["new", "contacted", "confirmed", "active", "completed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "ISO timestamp string"
+        },
+        "createdAtTimestamp": {
+          "type": "number",
+          "description": "Epoch millisecond timestamp"
+        },
+        "_serverTimestamp": {
+          "type": "string",
+          "description": "Server-assigned creation timestamp"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "countryCode",
+        "countryDialCode",
+        "countryName",
+        "rawPhoneNumber",
+        "fullInternationalPhone",
+        "selectedPlanId",
+        "selectedPlanName",
+        "selectedPlanDuration",
+        "selectedPlanPrice",
+        "status",
+        "createdAt",
+        "createdAtTimestamp"
+      ]
+    },
+    "ConnectionCheck": {
+      "title": "Connection Check",
+      "description": "Startup Firestore connectivity probe document",
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "description": "Connectivity check marker"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/site_config/{configId}": {
+      "schema": "SiteConfig",
+      "description": "Global website configuration, content, media, prices, and settings"
+    },
+    "/customers/{customerId}": {
+      "schema": "CustomerRegistration",
+      "description": "Customer registrations, leads, and orders"
+    },
+    "/test/{docId}": {
+      "schema": "ConnectionCheck",
+      "description": "Startup Firestore connection validation path"
+    }
+  }
+}

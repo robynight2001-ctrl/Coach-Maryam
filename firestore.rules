@@ -1,0 +1,140 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll(['hero', 'about', 'plans', 'transformations', 'contact', 'footer']) &&
+        data.keys().hasOnly([
+          'hero',
+          'about',
+          'subscription',
+          'calculator',
+          'plans',
+          'paymentInfo',
+          'transformations',
+          'choices',
+          'contact',
+          'footer',
+          '_lastUpdated',
+          '_timestamp'
+        ]) &&
+        data.hero is map &&
+        data.about is map &&
+        data.plans is map &&
+        data.transformations is map &&
+        data.contact is map &&
+        data.footer is map &&
+        (!('subscription' in data) || data.subscription == null || data.subscription is map) &&
+        (!('calculator' in data) || data.calculator == null || data.calculator is map) &&
+        (!('paymentInfo' in data) || data.paymentInfo == null || data.paymentInfo is map) &&
+        (!('choices' in data) || data.choices == null || data.choices is map) &&
+        (!('_lastUpdated' in data) || (data._lastUpdated is string && data._lastUpdated.size() <= 64)) &&
+        (!('_timestamp' in data) || data._timestamp is int || data._timestamp is float);
+    }
+
+    function isValidCustomerStatus(status) {
+      return status in ['new', 'contacted', 'confirmed', 'active', 'completed', 'cancelled'];
+    }
+
+    function isValidCustomerRegistration(data, customerId) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'countryCode',
+          'countryDialCode',
+          'countryName',
+          'rawPhoneNumber',
+          'fullInternationalPhone',
+          'selectedPlanId',
+          'selectedPlanName',
+          'selectedPlanDuration',
+          'selectedPlanPrice',
+          'status',
+          'createdAt',
+          'createdAtTimestamp'
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'name',
+          'countryCode',
+          'countryDialCode',
+          'countryName',
+          'rawPhoneNumber',
+          'fullInternationalPhone',
+          'email',
+          'selectedPlanId',
+          'selectedPlanName',
+          'selectedPlanDuration',
+          'selectedPlanPrice',
+          'fitnessGoal',
+          'trainingExperience',
+          'notes',
+          'status',
+          'createdAt',
+          'createdAtTimestamp',
+          '_serverTimestamp'
+        ]) &&
+        data.id is string && data.id == customerId && isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+        data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 10 &&
+        data.countryDialCode is string && data.countryDialCode.size() >= 2 && data.countryDialCode.size() <= 10 &&
+        data.countryName is string && data.countryName.size() >= 1 && data.countryName.size() <= 120 &&
+        data.rawPhoneNumber is string && data.rawPhoneNumber.size() >= 1 && data.rawPhoneNumber.size() <= 40 &&
+        data.fullInternationalPhone is string && data.fullInternationalPhone.size() >= 1 && data.fullInternationalPhone.size() <= 50 &&
+        (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 200)) &&
+        data.selectedPlanId is string && data.selectedPlanId.size() >= 1 && data.selectedPlanId.size() <= 128 &&
+        data.selectedPlanName is string && data.selectedPlanName.size() >= 1 && data.selectedPlanName.size() <= 200 &&
+        data.selectedPlanDuration is string && data.selectedPlanDuration.size() >= 1 && data.selectedPlanDuration.size() <= 120 &&
+        data.selectedPlanPrice is string && data.selectedPlanPrice.size() >= 1 && data.selectedPlanPrice.size() <= 120 &&
+        (!('fitnessGoal' in data) || data.fitnessGoal == null || (data.fitnessGoal is string && data.fitnessGoal.size() <= 200)) &&
+        (!('trainingExperience' in data) || data.trainingExperience == null || (data.trainingExperience is string && data.trainingExperience.size() <= 200)) &&
+        (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 2000)) &&
+        data.status == 'new' &&
+        data.createdAt is string && data.createdAt.size() >= 1 && data.createdAt.size() <= 64 &&
+        (data.createdAtTimestamp is int || data.createdAtTimestamp is float) &&
+        (!('_serverTimestamp' in data) || data._serverTimestamp == request.time);
+    }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup Firestore connection check
+    match /test/{docId} {
+      allow get: if docId == 'connection' && request.time != null;
+    }
+
+    // Global website configuration
+    match /site_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'main';
+      allow create, update: if isValidId(configId) && configId == 'main' && isValidSiteConfig(incoming());
+    }
+
+    // Customer registrations and leads
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId);
+      allow list: if request.query.limit != null && request.query.limit <= 200;
+      allow create: if isValidId(customerId) && isValidCustomerRegistration(incoming(), customerId);
+      allow update: if isValidId(customerId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']) &&
+        isValidCustomerStatus(incoming().status);
+      allow delete: if isValidId(customerId);
+    }
+  }
+}
